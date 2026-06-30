@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Weather App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #0f0f1a;
+            color: white;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background-color: #161b33;
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border-bottom: 4px solid #fcc419;
+        }
+        .header img {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 8px;
+            padding: 4px;
+            object-fit: contain;
+        }
+        .header h1 { font-size: 1.5rem; color: #fcc419; }
+        .header p { color: #8b9bb4; font-size: 0.9rem; margin-top: 2px; }
+        
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            width: 100%;
+            padding: 0 20px;
+            flex: 1;
+        }
+        .search-area {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        input {
+            flex: 1;
+            background-color: #1a1e36;
+            border: 1px solid #2d3454;
+            padding: 15px 20px;
+            border-radius: 30px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+        input:focus { border-color: #fcc419; }
+        .btn-search {
+            background-color: #fcc419;
+            color: #121214;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .recent-box {
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        .recent-title {
+            color: #4f5b7c;
+            font-size: 0.85rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .recent-tags { display: flex; gap: 10px; flex-wrap: wrap; }
+        .tag {
+            background-color: #1a1e36;
+            color: #a3b0cc;
+            padding: 6px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            border: 1px solid #2d3454;
+        }
+        .tag:hover { border-color: #fcc419; color: white; }
+
+        .weather-card {
+            background-color: #161b33;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+            border: 1px solid #2d3454;
+        }
+        .city-name { font-size: 2rem; margin-bottom: 10px; }
+        .temp { font-size: 3.5rem; font-weight: bold; color: #fcc419; margin-bottom: 5px; }
+        .desc { font-size: 1.2rem; color: #a3b0cc; text-transform: capitalize; margin-bottom: 25px; }
+        
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .detail-item {
+            background-color: #1a1e36;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            border: 1px solid #2d3454;
+        }
+        .detail-label { color: #4f5b7c; font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; }
+        .detail-val { font-size: 1.2rem; font-weight: bold; }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #4f5b7c;
+            font-size: 0.85rem;
+            border-top: 1px solid #1a1e36;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img src="..//ass10/alaqsa.edu.ps" alt="Al-Aqsa University">
+        <div>
+            <h1>Task 10 - Weather App</h1>
+            <p>Week 10 - Fetch API & localStorage</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="search-area">
+            <input type="text" id="cityInput" placeholder="Enter city name (e.g., London, Gaza, Tokyo)...">
+            <button class="btn-search" id="searchBtn">Search</button>
+        </div>
+
+        <div class="recent-box">
+            <div class="recent-title">RECENT SEARCHES</div>
+            <div class="recent-tags" id="recentTags"></div>
+        </div>
+
+        <div class="weather-card" id="weatherCard">
+            <div class="city-name" id="outCity">--</div>
+            <div class="temp" id="outTemp">--°C</div>
+            <div class="desc" id="outDesc">--</div>
+            
+            <div class="details-grid">
+                <div class="detail-item">
+                    <div class="detail-label">Humidity</div>
+                    <div class="detail-val" id="outHumidity">--%</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Wind Speed</div>
+                    <div class="detail-val" id="outWind">-- m/s</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Al-Aqsa University — Web Development 1
+    </div>
+
+    <script>
+        const apiKey = "637d389a258f0cf4e012b1610c459d3a"; 
+        
+        let searchBtn = document.getElementById('searchBtn');
+        let cityInput = document.getElementById('cityInput');
+        let recentTags = document.getElementById('recentTags');
+        let weatherCard = document.getElementById('weatherCard');
+
+        let history = JSON.parse(localStorage.getItem('weatherHistory')) || [];
+
+        function showHistory() {
+            recentTags.innerHTML = '';
+            history.forEach(function(city) {
+                let btn = document.createElement('button');
+                btn.className = 'tag';
+                btn.textContent = city;
+                btn.addEventListener('click', function() {
+                    getWeather(city);
+                });
+                recentTags.appendChild(btn);
+            });
+        }
+
+        function getWeather(city) {
+            let url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+
+            fetch(url)
+                .then(function(response) {
+                    return response.json();
+                })
+                .then(function(data) {
+                    if (data.cod === 200) {
+                        document.getElementById('outCity').textContent = data.name + ", " + data.sys.country;
+                        document.getElementById('outTemp').textContent = Math.round(data.main.temp) + "°C";
+                        document.getElementById('outDesc').textContent = data.weather[0].description;
+                        document.getElementById('outHumidity').textContent = data.main.humidity + "%";
+                        document.getElementById('outWind').textContent = data.wind.speed + " m/s";
+                        
+                        weatherCard.style.display = 'block';
+
+                        if (history.indexOf(data.name) === -1) {
+                            history.push(data.name);
+                            if (history.length > 5) {
+                                history.shift(); 
+                            }
+                            localStorage.setItem('weatherHistory', JSON.stringify(history));
+                            showHistory();
+                        }
+                    } else {
+                        alert("City not found!");
+                    }
+                })
+                .catch(function(error) {
+                    alert("Error fetching data!");
+                });
+        }
+
+        searchBtn.addEventListener('click', function() {
+            let city = cityInput.value;
+            if (city !== '') {
+                getWeather(city);
+                cityInput.value = '';
+            }
+        });
+
+        cityInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                searchBtn.click();
+            }
+        });
+
+        showHistory();
+    </script>
+</body>
+</html>
